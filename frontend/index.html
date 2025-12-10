@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VocalShelf · Emotion-Aware Book Curator</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #050914;
+        --panel: rgba(18, 22, 42, 0.75);
+        --card: rgba(16, 19, 34, 0.75);
+        --text: #f4f6ff;
+        --muted: #b7c1da;
+        --muted-2: #92a1c8;
+        --accent: #7dd3fc;
+        --accent-2: #a78bfa;
+        --accent-3: #22d3ee;
+        --border: #1f2743;
+        --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        --radius: 14px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+        background: radial-gradient(circle at 20% 20%, #0f1c3c, #050914 50%),
+          radial-gradient(circle at 80% 0%, #1a0f38, #050914 55%);
+        color: var(--text);
+        min-height: 100vh;
+      }
+      .glow {
+        position: fixed;
+        width: 520px;
+        height: 520px;
+        border-radius: 50%;
+        filter: blur(120px);
+        opacity: 0.55;
+        z-index: 0;
+      }
+      .glow.blue {
+        background: #2563eb;
+        top: -120px;
+        left: -80px;
+      }
+      .glow.purple {
+        background: #7c3aed;
+        bottom: -200px;
+        right: -120px;
+      }
+      .page {
+        position: relative;
+        z-index: 1;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 20px 60px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        padding: 16px 20px;
+        border-radius: var(--radius);
+        backdrop-filter: blur(12px);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        letter-spacing: 0.2px;
+        font-size: 18px;
+      }
+      .badge {
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: linear-gradient(135deg, rgba(125, 211, 252, 0.16), rgba(167, 139, 250, 0.14));
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .hero {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 20px;
+      }
+      .hero-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 24px;
+        backdrop-filter: blur(12px);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 32px;
+      }
+      .subtitle {
+        margin: 0 0 18px;
+        color: var(--muted);
+        max-width: 720px;
+        line-height: 1.55;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      input[type="text"],
+      textarea {
+        width: 100%;
+        padding: 14px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font-size: 16px;
+        outline: none;
+        transition: border 120ms ease, box-shadow 120ms ease;
+      }
+      input:focus,
+      textarea:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.18);
+      }
+      textarea {
+        min-height: 110px;
+        resize: vertical;
+      }
+      button {
+        padding: 12px 16px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: linear-gradient(120deg, var(--accent), var(--accent-2));
+        color: #050914;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform 120ms ease, filter 120ms ease, box-shadow 120ms ease;
+        box-shadow: 0 10px 30px rgba(124, 58, 237, 0.28);
+      }
+      button.secondary {
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text);
+        box-shadow: none;
+      }
+      button:active {
+        transform: scale(0.98);
+        box-shadow: none;
+      }
+      .status {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .grid {
+        margin-top: 24px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        position: relative;
+        overflow: hidden;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-shadow: var(--shadow);
+      }
+      .card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(circle at 10% 10%, rgba(125, 211, 252, 0.08), transparent 35%),
+          radial-gradient(circle at 90% 80%, rgba(167, 139, 250, 0.08), transparent 30%);
+      }
+      .cover {
+        width: 100%;
+        border-radius: 10px;
+        object-fit: cover;
+        aspect-ratio: 3 / 4;
+        background: linear-gradient(135deg, rgba(125, 211, 252, 0.15), rgba(167, 139, 250, 0.15));
+      }
+      .title {
+        font-size: 18px;
+        margin: 0;
+      }
+      .authors,
+      .meta,
+      .desc {
+        color: var(--muted);
+        margin: 0;
+        line-height: 1.45;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        color: var(--text);
+        font-size: 13px;
+      }
+      .pill.strong {
+        background: linear-gradient(135deg, rgba(125, 211, 252, 0.18), rgba(167, 139, 250, 0.16));
+        color: #041020;
+        font-weight: 700;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .links {
+        margin-top: auto;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .link-btn {
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--text);
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 30px;
+        border: 1px dashed var(--border);
+        border-radius: var(--radius);
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .loader {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--accent);
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        animation: bounce 1.2s infinite ease-in-out;
+      }
+      .dot:nth-child(2) {
+        animation-delay: 0.12s;
+      }
+      .dot:nth-child(3) {
+        animation-delay: 0.24s;
+      }
+      @keyframes bounce {
+        0%,
+        80%,
+        100% {
+          transform: scale(0);
+        }
+        40% {
+          transform: scale(1);
+        }
+      }
+      @media (max-width: 900px) {
+        .hero {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glow blue"></div>
+    <div class="glow purple"></div>
+    <div class="page">
+      <header>
+        <div class="brand">📚 VocalShelf</div>
+        <div class="badge">Emotion-Aware · TTS</div>
+      </header>
+
+      <section class="hero">
+        <div class="hero-card">
+          <h1>Find the right story, and hear it out loud.</h1>
+          <p class="subtitle">
+            Search Google Books ranked by ratings, or let the app sense your mood and recommend what fits. Summaries are
+            voiced with Coqui TTS or your browser as fallback.
+          </p>
+          <div class="row">
+            <input
+              type="text"
+              id="query"
+              placeholder="Search books, e.g. cyberpunk, history, design systems"
+              value="fantasy"
+            />
+            <button id="search">Search</button>
+          </div>
+          <div class="status" id="status"></div>
+        </div>
+
+        <div class="hero-card">
+          <div class="row" style="justify-content: space-between; align-items: center; margin-bottom: 8px">
+            <div style="font-weight: 700">Mood-aware picks</div>
+            <div class="pill">Local emotion model</div>
+          </div>
+          <textarea
+            id="moodText"
+            placeholder="Describe how you feel or what you need (e.g., “stressed about finals, need something calming”)."
+          ></textarea>
+          <div class="row" style="justify-content: flex-end">
+            <button class="secondary" id="clearMood">Clear</button>
+            <button id="moodBtn">Recommend for my mood</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="results-section">
+        <div class="row" style="justify-content: space-between; align-items: center; margin-top: 12px">
+          <div style="font-weight: 700; color: var(--muted-2)">Results</div>
+          <div id="chip" class="pill">Showing top books</div>
+        </div>
+        <div id="results" class="grid"></div>
+      </section>
+
+      <section style="margin-top: 32px">
+        <div class="hero-card" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
+          <div class="pill strong">Why this stands out</div>
+          <div class="pill">Accurate mood detection (SVM NLP)</div>
+          <div class="pill">Context-aware picks: mood · genre · author</div>
+          <div class="pill">Free Google Books ranked by ratings</div>
+          <div class="pill">Coqui TTS: expressive, mood-aware narration</div>
+          <div class="pill">Personalized + engaging reading flow</div>
+          <div class="pill">ML + DL blend: SVM + TTS</div>
+          <div class="pill">Designed to encourage consistent reading</div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const statusEl = document.getElementById("status");
+      const resultsEl = document.getElementById("results");
+      const queryInput = document.getElementById("query");
+      const searchBtn = document.getElementById("search");
+      const moodBtn = document.getElementById("moodBtn");
+      const clearMoodBtn = document.getElementById("clearMood");
+      const moodText = document.getElementById("moodText");
+      const chip = document.getElementById("chip");
+
+      let busy = false;
+
+      function setStatus(text, loading = false) {
+        busy = loading;
+        if (loading) {
+          statusEl.innerHTML = `<span class="loader"><span class="dot"></span><span class="dot"></span><span class="dot"></span>${text}</span>`;
+        } else {
+          statusEl.textContent = text;
+        }
+      }
+
+      async function fetchBooks(query) {
+        setStatus("Searching...", true);
+        chip.textContent = "Showing top books";
+        try {
+          const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+          if (!res.ok) throw new Error("Search failed");
+          const data = await res.json();
+          renderResults(data.results || []);
+          setStatus(`Top ${data.results?.length || 0} results for “${data.query}”`);
+        } catch (err) {
+          setStatus("Error fetching books.");
+          console.error(err);
+          renderResults([]);
+        }
+      }
+
+      async function fetchMoodRecs(text) {
+        setStatus("Reading your mood...", true);
+        chip.textContent = "Mood-based picks";
+        try {
+          const res = await fetch("/api/recommend", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, limit: 12 }),
+          });
+          if (!res.ok) throw new Error("Recommend failed");
+          const data = await res.json();
+          renderResults(data.results || [], data.mood);
+          setStatus(`Mood detected: ${data.mood || "neutral"} · Query: ${data.query}`);
+        } catch (err) {
+          setStatus("Could not recommend from mood. Try again.");
+          console.error(err);
+          renderResults([]);
+        }
+      }
+
+      function renderResults(books, mood) {
+        resultsEl.innerHTML = "";
+        if (!books.length) {
+          resultsEl.innerHTML = `<div class="empty">No books yet. Try another search or mood description.</div>`;
+          return;
+        }
+        books.forEach((book) => {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const img = document.createElement("img");
+          img.className = "cover";
+          img.src = book.thumbnail || "https://via.placeholder.com/300x400?text=No+Cover";
+          img.alt = book.title || "Cover";
+          card.appendChild(img);
+
+          const title = document.createElement("h3");
+          title.className = "title";
+          title.textContent = book.title || "Untitled";
+          card.appendChild(title);
+
+          const authors = document.createElement("p");
+          authors.className = "authors";
+          authors.textContent = (book.authors || []).join(", ") || "Unknown author";
+          card.appendChild(authors);
+
+          const meta = document.createElement("div");
+          meta.className = "row";
+          meta.style.alignItems = "center";
+          const ratingPill = document.createElement("span");
+          ratingPill.className = "pill strong";
+          ratingPill.textContent = `★ ${book.rating ?? "–"} (${book.ratingsCount ?? 0})`;
+          meta.appendChild(ratingPill);
+          if (book.publishedDate) {
+            const datePill = document.createElement("span");
+            datePill.className = "pill";
+            datePill.textContent = book.publishedDate;
+            meta.appendChild(datePill);
+          }
+          if (mood) {
+            const moodPill = document.createElement("span");
+            moodPill.className = "pill";
+            moodPill.textContent = `Mood: ${mood}`;
+            meta.appendChild(moodPill);
+          }
+          card.appendChild(meta);
+
+          const desc = document.createElement("p");
+          desc.className = "desc";
+          desc.textContent = book.description?.slice(0, 260) + (book.description?.length > 260 ? "..." : "");
+          card.appendChild(desc);
+
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          const ttsBtn = document.createElement("button");
+          ttsBtn.textContent = "🔊 Hear summary";
+          ttsBtn.onclick = () => narrate(book);
+          actions.appendChild(ttsBtn);
+          card.appendChild(actions);
+
+          const links = document.createElement("div");
+          links.className = "links";
+          if (book.infoLink) {
+            const info = document.createElement("a");
+            info.href = book.infoLink;
+            info.target = "_blank";
+            info.rel = "noreferrer";
+            info.className = "link-btn";
+            info.textContent = "Details";
+            links.appendChild(info);
+          }
+          if (book.buyLink) {
+            const buy = document.createElement("a");
+            buy.href = book.buyLink;
+            buy.target = "_blank";
+            buy.rel = "noreferrer";
+            buy.className = "link-btn";
+            buy.textContent = "Buy";
+            links.appendChild(buy);
+          }
+          card.appendChild(links);
+
+          resultsEl.appendChild(card);
+        });
+      }
+
+      async function narrate(book) {
+        if (busy) return;
+        const text =
+          book.description ||
+          `${book.title} by ${(book.authors || []).join(", ")}. Published ${book.publishedDate || "recently"}.`;
+        setStatus(`Voicing “${book.title}”...`, true);
+
+        try {
+          const res = await fetch("/api/tts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+          });
+
+          if (res.status === 501) {
+            const data = await res.json();
+            setStatus(data.message || "TTS fallback");
+            speakWithBrowser(text);
+            return;
+          }
+
+          if (!res.ok) throw new Error("TTS failed");
+          const data = await res.json();
+          if (!data.audio_base64) throw new Error("No audio payload");
+          playAudio(data.audio_base64);
+          setStatus("Playing Coqui audio");
+        } catch (err) {
+          console.error(err);
+          setStatus("TTS failed, using browser speech.");
+          speakWithBrowser(text);
+        } finally {
+          busy = false;
+        }
+      }
+
+      function playAudio(base64Audio) {
+        const audio = new Audio(`data:audio/wav;base64,${base64Audio}`);
+        audio.play();
+      }
+
+      function speakWithBrowser(text) {
+        if (!("speechSynthesis" in window)) {
+          setStatus("Speech synthesis not supported in this browser.");
+          return;
+        }
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.pitch = 1.05;
+        utterance.rate = 1.0;
+        utterance.volume = 1.0;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(utterance);
+      }
+
+      searchBtn.onclick = () => fetchBooks(queryInput.value.trim() || "fiction");
+      queryInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") searchBtn.click();
+      });
+      moodBtn.onclick = () => {
+        const text = moodText.value.trim();
+        if (!text) {
+          setStatus("Describe your mood to get recommendations.");
+          return;
+        }
+        fetchMoodRecs(text);
+      };
+      clearMoodBtn.onclick = () => {
+        moodText.value = "";
+        setStatus("Mood cleared. Showing search results.");
+        fetchBooks(queryInput.value.trim() || "fiction");
+      };
+
+      // Initial load
+      fetchBooks(queryInput.value);
+    </script>
+  </body>
+</html>
+
